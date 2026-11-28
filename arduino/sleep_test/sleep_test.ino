@@ -9,6 +9,9 @@ const char *hr_path = "/test_hr.csv";
 const char *angle_path = "/test_angle.csv";
 const int ANGLE_SECONDS = 5;
 
+// the test files always start at 3 pm
+const int START_HOUR = 15;
+
 // global so they don't live on the stack
 float hr_data[sleep_detection::MAX_MINUTES];
 float angle_data[sleep_detection::MAX_EPOCHS];
@@ -39,6 +42,16 @@ int load_log(const char *path, float *out) {
   return n;
 }
 
+// prints seconds since the start as a clock time like 9:59 pm
+void print_time(long seconds) {
+  int minutes = seconds / 60 % 60;
+  int hour = (START_HOUR + seconds / 3600) % 24;
+
+  // 0 and 12 show as 12
+  int hour_12 = hour % 12 == 0 ? 12 : hour % 12;
+  Serial.printf("%d:%02d %s", hour_12, minutes, hour < 12 ? "am" : "pm");
+}
+
 void run_test() {
   int n = load_log(hr_path, hr_data);
   int m = load_log(angle_path, angle_data);
@@ -56,10 +69,14 @@ void run_test() {
     return;
   }
 
-  // times as hours:minutes since the recording started
   Serial.printf("threshold: %.1f bpm\n", r.threshold);
-  Serial.printf("sleep: %ld:%02ld to %ld:%02ld after the start\n",
-                r.sleep_start / 3600, r.sleep_start % 3600 / 60, r.sleep_end / 3600, r.sleep_end % 3600 / 60);
+
+  Serial.print("sleep: ");
+  print_time(r.sleep_start);
+  Serial.print(" to ");
+  print_time(r.sleep_end);
+  Serial.println();
+
   Serial.printf("inactivity bouts: %d, %.1f hours\n", r.num_sibs, r.sib_seconds / 3600.0);
 }
 
