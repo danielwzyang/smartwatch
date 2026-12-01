@@ -48,15 +48,24 @@ namespace sleep_detection {
     // 5 minutes from paper
     const long MIN_INACTIVITY = 5 * 60;
 
+    // most bouts that fit in a day, since each one is at least 5 minutes long
+    const int MAX_SIBS = MAX_MINUTES * 60 / MIN_INACTIVITY;
+
     struct Result {
         // false if there's no answer
         bool valid;
         float threshold;
-        // seconds since the device started
+        // all times are seconds since the device started
+        // longest low heart rate block before refining (step 3)
+        long block_start, block_end;
         long sleep_start, sleep_end;
         int num_sibs;
         long sib_seconds;
     };
+
+    // start and end of each bout, only the part inside the sleep window
+    // outside of Result so it doesn't get copied around (288 bouts * 2 * 4 bytes)
+    long sib_starts[MAX_SIBS], sib_ends[MAX_SIBS];
 
     // sample standard deviation of hr[i - 5] to hr[i + 4] (how pandas centers a 10 minute window)
     // skips missing minutes
@@ -149,6 +158,10 @@ namespace sleep_detection {
 
         if (s < 0) return r; // no sleep block
 
+        // saved to show what refining changes
+        r.block_start = hr_t0 + s * 60L;
+        r.block_end = hr_t0 + e * 60L;
+
         // step 4: refine the start and end with volatility
         // start = last jumpy minute around the start
         for (int i = std::min(n - 1, s + ONSET_AFTER); i >= std::max(0, s - ONSET_BEFORE); i--) {
@@ -183,9 +196,11 @@ namespace sleep_detection {
 
             // long enough and overlaps the sleep window
             if (bout_end - bout_start >= MIN_INACTIVITY && bout_end > r.sleep_start && bout_start < r.sleep_end) {
-                r.num_sibs++;
                 // only count the part inside the sleep window
-                r.sib_seconds += std::min(bout_end, r.sleep_end) - std::max(bout_start, r.sleep_start);
+                sib_starts[r.num_sibs] = std::max(bout_start, r.sleep_start);
+                sib_ends[r.num_sibs] = std::min(bout_end, r.sleep_end);
+                r.sib_seconds += sib_ends[r.num_sibs] - sib_starts[r.num_sibs];
+                r.num_sibs++;
             }
 
             i = j + 1;

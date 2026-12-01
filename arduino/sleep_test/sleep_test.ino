@@ -52,6 +52,16 @@ void print_time(long seconds) {
   Serial.printf("%d:%02d %s", hour_12, minutes, hour < 12 ? "am" : "pm");
 }
 
+// prints a line like "sleep: 9:59 pm to 6:06 am"
+void print_range(const char *label, long start, long end) {
+  Serial.print(label);
+  Serial.print(": ");
+  print_time(start);
+  Serial.print(" to ");
+  print_time(end);
+  Serial.println();
+}
+
 void run_test() {
   int n = load_log(hr_path, hr_data);
   int m = load_log(angle_path, angle_data);
@@ -64,20 +74,19 @@ void run_test() {
   // first lines are written 60 and 5 seconds after boot
   sleep_detection::Result r = sleep_detection::detectSleep(hr_data, n, 60, angle_data, m, ANGLE_SECONDS);
 
-  if (!r.valid) {
-    Serial.println("no answer");
-    return;
+  if (!r.valid) Serial.println("no answer");
+  else {
+    Serial.printf("threshold: %.1f bpm\n", r.threshold);
+    print_range("low heart rate block", r.block_start, r.block_end);
+    print_range("sleep", r.sleep_start, r.sleep_end);
+    Serial.printf("inactivity bouts: %d, %.1f hours\n", r.num_sibs, r.sib_seconds / 3600.0);
+
+    for (int i = 0; i < r.num_sibs; i++)
+      print_range("bout", sleep_detection::sib_starts[i], sleep_detection::sib_ends[i]);
   }
 
-  Serial.printf("threshold: %.1f bpm\n", r.threshold);
-
-  Serial.print("sleep: ");
-  print_time(r.sleep_start);
-  Serial.print(" to ");
-  print_time(r.sleep_end);
-  Serial.println();
-
-  Serial.printf("inactivity bouts: %d, %.1f hours\n", r.num_sibs, r.sib_seconds / 3600.0);
+  // lets tools/plot_sleep.py know the output is over
+  Serial.println("done");
 }
 
 void fail(const char *msg) {

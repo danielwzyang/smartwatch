@@ -8,8 +8,8 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
-person = "001" # 001 to 016
-night = "2020-02-14"
+person = "009" # 001 to 016
+night = "2020-03-24"
 
 url = f"https://physionet.org/files/big-ideas-glycemic-wearable/1.1.3/{person}"
 folder = f"data/big_ideas/{person}/{night}"
@@ -31,7 +31,9 @@ def fetch(file, lo=0, hi=0):
 print("downloading heart rate")
 text = fetch(f"HR_{person}.csv")
 hr = pd.read_csv(io.StringIO(text), names=["time", "bpm"], header=0)
-hr.time = pd.to_datetime(hr.time, format="%m/%d/%y %H:%M")
+# some people have 02/14/20 15:00, others 2020-02-14 15:00:00
+# so let pandas figure out the format, then round down to the minute
+hr.time = pd.to_datetime(hr.time, format="mixed").dt.floor("min")
 
 # each minute has multiple readings so group them together and average the readings
 minutes = hr.groupby("time").bpm
@@ -96,6 +98,9 @@ avg_angle = angle.resample("5s").mean()
 night_epochs = pd.date_range(start, end, freq="5s", inclusive="left")
 avg_angle = avg_angle.reindex(night_epochs)
 
+# count before filling in the gaps, after it's always 24
+hours = avg_angle.notna().sum() * 5 / 3600
+
 # where the wristband was off, repeat the last angle (like our watch sitting still on a table)
 avg_angle = avg_angle.ffill().bfill()
 
@@ -106,6 +111,5 @@ with open(f"{folder}/test_angle.csv", "w") as f:
         seconds = (i + 1) * 5
         f.write(f"{seconds},{avg_angle.iloc[i]:.1f}\n")
 
-hours = avg_angle.notna().sum() * 5 / 3600
 print(f"saved test_angle.csv ({hours:.1f} / 24 hours with accelerometer data)")
 
