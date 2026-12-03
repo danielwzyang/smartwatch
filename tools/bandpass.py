@@ -6,7 +6,7 @@ from scipy.signal import butter
 # stage 1 = one biquad
 # stage 2 = two biquads
 for name, order in [("stage1", 1), ("stage2", 2)]:
-    # 0.5 - 2 Hz, 50 Hz sampling rate, sos = each element in output array is a filter and its coefficients
+    # 0.5 - 2.5 Hz, 50 Hz sampling rate, sos = each element in output array is a filter and its coefficients
     filters = butter(order, [0.5, 2.5], btype="bandpass", fs=50, output="sos")
     
     for b0, b1, b2, a0, a1, a2 in filters:
