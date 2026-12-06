@@ -1,5 +1,6 @@
 #include <LittleFS.h>
 #include "sleep.h"
+#include "sleep_quality.h"
 
 // files from tools/get_big_ideas.py, uploaded with the littlefs upload tool
 // one line per minute
@@ -80,6 +81,14 @@ void run_test() {
     print_range("low heart rate block", r.block_start, r.block_end);
     print_range("sleep", r.sleep_start, r.sleep_end);
     Serial.printf("inactivity bouts: %d, %.1f hours\n", r.num_sibs, r.sib_seconds / 3600.0);
+
+    sleep_quality::Result q = sleep_quality::getQuality(r);
+
+    if (!q.valid) Serial.println("no sleep quality");
+    else {
+      Serial.printf("asleep: %.1f hours of %.1f (%.1f%%)\n", q.sleep_minutes / 60, q.window_minutes / 60, q.sleep_percentage);
+      Serial.printf("interruptions: %d, %.0f minutes\n", q.interruptions, q.interruption_minutes);
+    }
 
     for (int i = 0; i < r.num_sibs; i++)
       print_range("bout", sleep_detection::sib_starts[i], sleep_detection::sib_ends[i]);
