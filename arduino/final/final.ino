@@ -140,13 +140,21 @@ void loop() {
   static float angle_sum = 0;
   static int angle_count = 0;
 
+  // live = print heart rate and angle every second for tools/plot_live.py
+  // latest_angle = angle from the newest sample, the one live mode prints
+  static bool live = false;
+  static float latest_angle = 0;
+
   // serial commands: d = dump the logs, c = clear them, s = run sleep on the last full day
+  // l = start live mode, q = stop it
   if (Serial.available()) {
     char cmd = Serial.read();
     if (cmd == 'd') logs::dumpAll(); // print all 3 csv files
     else if (cmd == 'c') logs::clearAll(); // delete everything but the column names
     else if (cmd == 's') run_sleep(); // work out last night's sleep
     else if (cmd == 'x') Serial.println("watch running."); // check that it's alive
+    else if (cmd == 'l') live = true; // start printing live data
+    else if (cmd == 'q') live = false; // stop printing live data
   }
 
   // the heart rate sensor collects readings on its own, 50 a second
@@ -170,13 +178,17 @@ void loop() {
     samples++;
 
     // wrist angle in degrees: how far z tilts up or down from the x-y plane
-    angle_sum += atan2f(z, sqrtf(x * x + y * y)) * 180 / M_PI;
+    latest_angle = atan2f(z, sqrtf(x * x + y * y)) * 180 / M_PI;
+    angle_sum += latest_angle;
     angle_count++;
 
     // once a second: run the heart rate algorithm
     if (samples % hr::RATE == 0) {
       // bpm from the last 10 seconds of samples, 0 if there's no good answer
       float bpm = hr::getBPM();
+
+      // live mode: prints "live,bpm,angle" (bpm 0 = no answer this second)
+      if (live) Serial.printf("live,%.1f,%.1f\n", bpm, latest_angle);
 
       if (bpm) {
         bpm_sum += bpm;
@@ -203,4 +215,3 @@ void loop() {
     }
   }
 }
-
