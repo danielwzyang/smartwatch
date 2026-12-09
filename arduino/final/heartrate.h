@@ -1,6 +1,8 @@
 // paper: https://doi.org/10.3390/s20061783
 // .h to be treated like library
 
+#pragma once
+
 #include <math.h>
 #include <string.h>
 #include <algorithm>

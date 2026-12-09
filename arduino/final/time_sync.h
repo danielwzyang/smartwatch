@@ -1,3 +1,5 @@
+#pragma once
+
 #include <WiFi.h>
 #include <time.h>
 
@@ -69,4 +71,3 @@ namespace time_sync {
         return mktime(&t);
     }
 }
-

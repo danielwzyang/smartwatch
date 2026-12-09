@@ -1,6 +1,8 @@
 // sleep quality paper: https://pmc.ncbi.nlm.nih.gov/articles/PMC6113241/
 // wrist angle paper: https://doi.org/10.1371/journal.pone.0142533
 
+#pragma once
+
 #include "sleep.h"
 
 namespace sleep_quality {
@@ -64,4 +66,3 @@ namespace sleep_quality {
         return q;
     }
 }
-

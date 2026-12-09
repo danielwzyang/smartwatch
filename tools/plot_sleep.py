@@ -22,6 +22,7 @@ monitor = serial.Serial(port, rate)
 monitor.write(b"t")
 
 title = "no answer"
+quality = ""
 threshold = block = sleep = None
 bouts = []
 while True:
@@ -38,6 +39,8 @@ while True:
         title = line
     if line.startswith("bout"):
         bouts.append(span(line))
+    if line.startswith("asleep") or line.startswith("interruptions"):
+        quality += line + "  "
 
 # raw data, x = hours since 3 pm
 hr_time, bpm = [], []
@@ -77,9 +80,12 @@ if sleep:
         graph.axvspan(*sleep, color="purple", alpha=0.15, label="predicted sleep" if graph == top else None)
 for bout in bouts:
     middle.axvspan(*bout, color="green", alpha=0.3, linewidth=0, label="inactivity bout" if bout == bouts[0] else None)
+# gaps between bouts = interruptions (wrist moved during the night)
+for i in range(len(bouts) - 1):
+    middle.axvspan(bouts[i][1], bouts[i + 1][0], color="red", alpha=0.5, linewidth=0, label="interruption" if i == 0 else None)
 
-figure.legend(loc="upper center", ncol=4)
-figure.suptitle(title, y=0.95)
+figure.legend(loc="upper center", ncol=5)
+figure.suptitle(title + "\n" + quality, y=0.94)
 plt.xticks(range(0, 25, 3), ["3 pm", "6 pm", "9 pm", "12 am", "3 am", "6 am", "9 am", "12 pm", "3 pm"])
 plt.xlim(0, 24)
 plt.show()

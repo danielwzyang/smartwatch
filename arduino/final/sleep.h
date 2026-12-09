@@ -1,6 +1,8 @@
 // heart rate paper: https://doi.org/10.1038/s41598-022-11792-7
 // wrist angle paper: https://doi.org/10.1371/journal.pone.0142533
 
+#pragma once
+
 #include <math.h>
 #include <algorithm>
 
@@ -209,4 +211,3 @@ namespace sleep_detection {
         return r;
     }
 }
-

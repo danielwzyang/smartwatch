@@ -1,3 +1,5 @@
+#pragma once
+
 #include <LittleFS.h>
 #include <math.h>
 #include <time.h>
@@ -121,4 +123,3 @@ namespace logs {
         f.close();
     }
 }
-
